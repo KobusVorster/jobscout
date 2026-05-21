@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JobScout AI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; }
+  input, textarea, button { font-family: inherit; }
+  .spin { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Auth */
+  .auth-wrap { max-width: 420px; margin: 80px auto; padding: 0 20px; }
+  .auth-logo { text-align: center; margin-bottom: 32px; }
+  .auth-logo h1 { font-size: 28px; font-weight: 700; color: #f1f5f9; }
+  .auth-logo p { font-size: 14px; color: #94a3b8; margin-top: 6px; }
+  .auth-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 28px; }
+  .tab-row { display: flex; gap: 8px; margin-bottom: 24px; }
+  .tab { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; cursor: pointer; font-size: 14px; }
+  .tab.active { background: #0ea5e920; color: #38bdf8; border-color: #38bdf8; }
+  .field { display: flex; flex-direction: column; gap: 10px; }
+  .inp { background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #f1f5f9; font-size: 14px; padding: 10px 12px; width: 100%; }
+  .inp:focus { outline: none; border-color: #38bdf8; }
+  .err { color: #f87171; font-size: 13px; }
+  .btn-primary { background: #f1f5f9; color: #0f172a; border: none; border-radius: 8px; padding: 11px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 6px; }
+  .btn-primary:hover { background: #e2e8f0; }
+
+  /* Dashboard */
+  .dash { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+  .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  .dash-title { font-size: 22px; font-weight: 600; }
+  .dash-user { font-size: 13px; color: #94a3b8; margin-top: 2px; }
+  .btn-ghost { background: transparent; border: 1px solid #334155; color: #94a3b8; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+  .btn-ghost:hover { border-color: #94a3b8; color: #f1f5f9; }
+
+  /* Upload */
+  .upload-box { background: #1e293b; border: 2px dashed #334155; border-radius: 16px; padding: 60px 40px; text-align: center; margin-bottom: 16px; }
+  .upload-icon { font-size: 40px; margin-bottom: 14px; }
+  .upload-box h2 { font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+  .upload-box p { font-size: 13px; color: #94a3b8; margin-bottom: 22px; }
+  .paste-box { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px; }
+  .paste-box h3 { font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+  .paste-box p { font-size: 13px; color: #94a3b8; margin-bottom: 12px; }
+  textarea.inp { resize: vertical; line-height: 1.6; }
+  .btn-blue { background: #0ea5e920; color: #38bdf8; border: none; border-radius: 8px; padding: 9px 20px; font-size: 13px; font-weight: 500; cursor: pointer; margin-top: 12px; }
+  .btn-blue:hover { background: #0ea5e940; }
+  .warn { font-size: 12px; color: #fb923c; margin-top: 10px; }
+
+  /* Loader */
+  .loader { text-align: center; padding: 80px 20px; }
+  .loader-ring { width: 40px; height: 40px; border: 3px solid #334155; border-top-color: #38bdf8; border-radius: 50%; margin: 0 auto 20px; }
+  .loader p { font-size: 14px; color: #94a3b8; }
+
+  /* Questions */
+  .q-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; }
+  .q-card h2 { font-size: 17px; font-weight: 500; margin-bottom: 6px; }
+  .q-card .sub { font-size: 13px; color: #94a3b8; margin-bottom: 24px; }
+  .q-item { margin-bottom: 20px; }
+  .q-item label { font-size: 14px; font-weight: 500; display: block; margin-bottom: 6px; }
+
+  /* Editor layout */
+  .editor-grid { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: start; }
+  .sidebar { display: flex; flex-direction: column; gap: 10px; }
+  .sb-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+  .sb-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .score-num { font-size: 26px; font-weight: 700; }
+  .score-bar { background: #0f172a; height: 4px; border-radius: 4px; margin-top: 8px; }
+  .score-fill { height: 4px; border-radius: 4px; transition: width 0.4s; }
+  .score-hint { font-size: 11px; color: #fb923c; margin-top: 8px; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .toggle-row span { font-size: 12px; }
+  .toggle { width: 30px; height: 17px; border-radius: 9px; cursor: pointer; position: relative; border: 1px solid #334155; transition: background 0.2s; flex-shrink: 0; }
+  .toggle-dot { width: 11px; height: 11px; border-radius: 50%; background: white; position: absolute; top: 2px; transition: left 0.2s; }
+  .theme-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .theme-dot { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+  .theme-dot.active { border-color: #f1f5f9; }
+  .font-opt { font-size: 12px; padding: 3px 8px; border-radius: 6px; cursor: pointer; margin-bottom: 2px; }
+  .sb-actions { display: flex; flex-direction: column; gap: 6px; }
+  .btn-preview { background: #1e293b; border: 1px solid #334155; color: #f1f5f9; border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer; }
+  .btn-publish { background: #14532d30; border: none; color: #4ade80; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn-unpublish { background: #7f1d1d30; border: none; color: #f87171; border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer; }
+  .btn-copylink { border: none; border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer; }
+  .btn-newresume { background: transparent; border: 1px solid #334155; color: #94a3b8; border-radius: 8px; padding: 7px 10px; font-size: 11px; cursor: pointer; }
+
+  /* Site preview panel */
+  .site-panel { border-radius: 16px; overflow: hidden; border: 1px solid #334155; }
+  .site-bar { padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .site-bar .slug { font-size: 12px; }
+  .status-pill { font-size: 11px; padding: 3px 10px; border-radius: 12px; }
+  .site-content { padding: 0 0 40px; }
+  .section { max-width: 620px; margin: 36px auto; padding: 0 20px; }
+  .sec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; }
+  .hero-section { text-align: center; padding: 50px 30px 40px; }
+  .avatar { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; margin: 0 auto 16px; position: relative; cursor: pointer; }
+  .avatar img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+  .avatar-plus { position: absolute; bottom: 0; right: 0; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+  .hero-name { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+  .hero-title { font-size: 16px; margin-bottom: 10px; }
+  .hero-tagline { font-size: 13px; max-width: 420px; margin: 0 auto; }
+  .timeline-item { display: flex; gap: 14px; margin-bottom: 20px; }
+  .tl-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .tl-line { width: 2px; flex: 1; margin: 4px auto 0; }
+  .tl-col { display: flex; flex-direction: column; align-items: center; }
+  .skill-tag { padding: 4px 11px; border-radius: 20px; font-size: 12px; margin: 0 6px 6px 0; display: inline-block; }
+  .project-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .project-card { border-radius: 10px; padding: 14px; }
+  .contact-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .contact-chip { padding: 7px 12px; border-radius: 8px; font-size: 12px; text-decoration: none; }
+  .edit-hint { font-size: 10px; margin-top: 14px; opacity: 0.5; }
+
+  /* Editable */
+  [contenteditable] { outline: none; border-bottom: 1px dashed rgba(255,255,255,0.3); min-width: 20px; display: inline-block; }
+  [contenteditable]:focus { border-bottom-color: rgba(255,255,255,0.7); }
+
+  /* Published view */
+  .pub-bar { padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .pub-content { max-width: 760px; margin: 0 auto; padding: 0 24px 60px; }
+  .pub-hero { text-align: center; padding: 80px 24px 60px; margin-bottom: 40px; }
+  .pub-avatar { width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; margin: 0 auto 20px; }
+  .pub-avatar img { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; }
+  .pub-name { font-size: 42px; font-weight: 700; margin-bottom: 8px; }
+  .pub-title { font-size: 20px; margin-bottom: 16px; }
+  .pub-tagline { font-size: 16px; max-width: 500px; margin: 0 auto; }
+  .pub-section { margin-bottom: 60px; }
+  .pub-sec-label { font-size: 13px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; }
+  .pub-tl-item { display: flex; gap: 20px; margin-bottom: 28px; }
+  .pub-skill { padding: 6px 14px; border-radius: 20px; font-size: 14px; margin: 0 8px 8px 0; display: inline-block; }
+  .pub-project-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .pub-project-card { border-radius: 12px; padding: 20px; }
+  .pub-contact-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .pub-contact-chip { padding: 10px 18px; border-radius: 8px; font-size: 14px; text-decoration: none; }
+  .pub-updated { font-size: 12px; margin-top: 40px; opacity: 0.5; }
+
+  @media (max-width: 640px) {
+    .editor-grid { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; flex-wrap: wrap; }
+    .sb-card { flex: 1; min-width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+const PROXY = 'https://jobscout-proxy.kobusvorster7.workers.dev';
+
+const THEMES = [
+  { id:'slate',  bg:'#0f172a', accent:'#38bdf8', text:'#f1f5f9', muted:'#94a3b8', card:'#1e293b', border:'#334155' },
+  { id:'forest', bg:'#0d1f1a', accent:'#4ade80', text:'#f0fdf4', muted:'#86efac', card:'#132d24', border:'#166534' },
+  { id:'violet', bg:'#1e1b4b', accent:'#a78bfa', text:'#f5f3ff', muted:'#c4b5fd', card:'#2e2a5e', border:'#4c1d95' },
+  { id:'warm',   bg:'#1c1008', accent:'#fb923c', text:'#fff7ed', muted:'#fdba74', card:'#2d1a0a', border:'#9a3412' },
+  { id:'minimal',bg:'#fafafa', accent:'#18181b', text:'#18181b', muted:'#71717a', card:'#ffffff', border:'#e4e4e7' },
+];
+const FONTS = [
+  { id:'inter',  label:'Inter',    stack:"'Inter', system-ui, sans-serif" },
+  { id:'serif',  label:'Garamond', stack:"'Georgia', serif" },
+  { id:'mono',   label:'Mono',     stack:"'Courier New', monospace" },
+];
+const SECTIONS = ['hero','story','timeline','skills','projects','contact'];
+const SECTION_LABELS = { hero:'Hero', story:'Background Story', timeline:'Career Timeline', skills:'Skills', projects:'Projects', contact:'Contact' };
+
+// ── State ──────────────────────────────────────────────────────────────────
+let state = {
+  screen: 'auth',       // auth | dashboard | preview | public
+  authMode: 'login',
+  email: '', password: '', authError: '',
+  currentUser: null,
+  step: 'upload',       // upload | loading | questions | editor
+  loadingMsg: '',
+  questions: [], answers: {},
+  resumeText: '',
+  profile: null,
+  theme: 'slate', font: 'inter',
+  sections: { hero:true, story:true, timeline:true, skills:true, projects:true, contact:true },
+  published: false,
+  publishedLink: '',
+  copied: false,
+};
+
+function setState(patch) { Object.assign(state, patch); render(); }
+
+// ── Storage helpers ────────────────────────────────────────────────────────
+async function storageGet(key) {
+  try { const r = await window.storage.get(key); return r ? JSON.parse(r.value) : null; } catch { return null; }
+}
+async function storageSet(key, val) {
+  try { await window.storage.set(key, JSON.stringify(val)); } catch {}
+}
+
+// ── Claude API ─────────────────────────────────────────────────────────────
+async function callClaude(system, userText, isJson=false) {
+  try {
+    const res = await fetch(PROXY, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:2000,
+        system,
+        messages:[{ role:'user', content: userText }],
+      })
+    });
+    if (!res.ok) { console.error('Proxy HTTP error', res.status, await res.text()); return null; }
+    const data = await res.json();
+    if (data.error) { console.error('Claude error', data.error); return null; }
+    const text = (data.content||[]).map(b=>b.text||'').join('');
+    if (!isJson) return text;
+    try {
+      const clean = text.replace(/```json|```/g,'').trim();
+      const s = clean.indexOf('{'), e = clean.lastIndexOf('}');
+      return JSON.parse(clean.slice(s, e+1));
+    } catch(err) { console.error('JSON parse fail:', text); return null; }
+  } catch(err) { console.error('callClaude error:', err); return null; }
+}
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+async function handleAuth() {
+  const { email, password, authMode } = state;
+  if (!email || !password) { setState({ authError:'Please fill in all fields.' }); return; }
+  const users = (await storageGet('jobscout:users')) || {};
+  if (authMode === 'signup') {
+    if (users[email]) { setState({ authError:'Account already exists.' }); return; }
+    users[email] = { password, createdAt: Date.now() };
+    await storageSet('jobscout:users', users);
+    setState({ currentUser: email, screen:'dashboard', authError:'' });
+  } else {
+    if (!users[email] || users[email].password !== password) { setState({ authError:'Invalid email or password.' }); return; }
+    const profile = await storageGet(`jobscout:profile:${email}`);
+    if (profile) {
+      setState({ currentUser:email, screen:'dashboard', authError:'', profile, theme:profile.theme||'slate', font:profile.font||'inter', sections:profile.sections||{hero:true,story:true,timeline:true,skills:true,projects:true,contact:true}, published:profile.published||false, publishedLink: profile.slug?`#/view/${profile.slug}`:'', step:'editor' });
+    } else {
+      setState({ currentUser:email, screen:'dashboard', authError:'', step:'upload' });
+    }
+  }
+}
+
+// ── Resume processing ──────────────────────────────────────────────────────
+function handleFileSelect(file) {
+  if (!file) return;
+  setState({ step:'loading', loadingMsg:'Reading your resume...' });
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const raw = ev.target.result;
+    const extracted = raw.replace(/[^\x20-\x7E\n\r\t]/g,' ').replace(/\s+/g,' ').trim();
+    if (extracted.length > 300) {
+      setState({ resumeText: extracted });
+      analyseResume(extracted);
+    } else {
+      setState({ step:'upload', resumeText:'' });
+      alert('Could not extract text from this PDF. Please paste your resume text in the box below.');
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+async function analyseResume(text) {
+  setState({ step:'loading', loadingMsg:'Analysing your resume...' });
+  const result = await callClaude(
+    'You are a resume parser. Identify gaps needed for a great personal website. Return ONLY JSON: { "questions": [{ "id": "q1", "question": "..." }] } — max 3 questions. If enough info exists, return { "questions": [] }.',
+    `Resume text:\n\n${text.slice(0,6000)}`,
+    true
+  );
+  if (result?.questions?.length > 0) {
+    setState({ step:'questions', questions: result.questions });
+  } else {
+    generateSite(text, {});
+  }
+}
+
+async function generateSite(text, answers) {
+  setState({ step:'loading', loadingMsg:'Building your personal site...' });
+  const ansText = Object.entries(answers).map(([k,v])=>`${k}: ${v}`).join('\n');
+  const result = await callClaude(
+    `You are a personal branding expert. Build a professional personal website profile. Return ONLY valid JSON with this exact structure:
+{
+  "name": "string",
+  "title": "string",
+  "tagline": "string (punchy, max 12 words)",
+  "story": "string (3-4 sentences, first-person, warm and professional)",
+  "timeline": [{ "role":"string","company":"string","period":"string","description":"string" }],
+  "skills": ["string"],
+  "projects": [{ "name":"string","problem":"string","outcome":"string" }],
+  "email": "string or empty",
+  "phone": "string or empty",
+  "linkedin": "string or empty"
+}`,
+    `Resume:\n${text.slice(0,6000)}\n\n${ansText?'Extra context:\n'+ansText:''}`,
+    true
+  );
+  if (result) {
+    const slug = (result.name||'user').toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'') + '-' + Math.floor(Math.random()*9000+1000);
+    const profile = { ...result, slug, photo:null, theme:'slate', font:'inter', sections:{ hero:true,story:true,timeline:true,skills:true,projects:true,contact:true }, published:false, publishedAt:null };
+    await storageSet(`jobscout:profile:${state.currentUser}`, profile);
+    setState({ profile, step:'editor' });
+  } else {
+    setState({ step:'upload' });
+    alert('Could not generate site. Please try again.');
+  }
+}
+
+async function saveProfile(patch={}) {
+  const profile = { ...state.profile, ...patch, theme:state.theme, font:state.font, sections:state.sections };
+  await storageSet(`jobscout:profile:${state.currentUser}`, profile);
+  setState({ profile });
+}
+
+async function handlePublish() {
+  const profile = { ...state.profile, theme:state.theme, font:state.font, sections:state.sections, published:true, publishedAt:Date.now() };
+  await storageSet(`jobscout:profile:${state.currentUser}`, profile);
+  const link = `#/view/${profile.slug}`;
+  setState({ profile, published:true, publishedLink:link });
+}
+
+function completionScore() {
+  const p = state.profile; if (!p) return 0;
+  const checks = [p.name,p.title,p.tagline,p.story,p.timeline?.length>0,p.skills?.length>0,p.projects?.length>0,p.email||p.phone,p.photo];
+  return Math.round(checks.filter(Boolean).length/checks.length*100);
+}
+
+// ── Inline editing ─────────────────────────────────────────────────────────
+function editableEl(tag, value, onSave, extraStyle='', attrs='') {
+  const id = 'e_'+Math.random().toString(36).slice(2);
+  setTimeout(()=>{
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('blur', ()=>{ onSave(el.innerText.trim()); });
+    el.addEventListener('keydown', e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); el.blur(); } });
+  }, 0);
+  return `<${tag} id="${id}" contenteditable="true" style="${extraStyle}" ${attrs}>${value}</${tag}>`;
+}
+
+// ── Theme helpers ──────────────────────────────────────────────────────────
+function t() { return THEMES.find(x=>x.id===state.theme)||THEMES[0]; }
+function f() { return FONTS.find(x=>x.id===state.font)||FONTS[0]; }
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  if (state.screen === 'public') { app.innerHTML = renderPublic(); bindPublic(); return; }
+  if (state.screen === 'preview') { app.innerHTML = renderPreview(); bindPreview(); return; }
+  if (state.screen === 'auth') { app.innerHTML = renderAuth(); bindAuth(); return; }
+  if (state.screen === 'dashboard') { app.innerHTML = renderDashboard(); bindDashboard(); return; }
+}
+
+// ── Auth screen ────────────────────────────────────────────────────────────
+function renderAuth() {
+  return `
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <h1>JobScout AI</h1>
+      <p>Turn your resume into a personal brand site</p>
+    </div>
+    <div class="auth-card">
+      <div class="tab-row">
+        <button class="tab ${state.authMode==='login'?'active':''}" onclick="setState({authMode:'login'})">Log in</button>
+        <button class="tab ${state.authMode==='signup'?'active':''}" onclick="setState({authMode:'signup'})">Sign up</button>
+      </div>
+      <div class="field">
+        <input class="inp" type="email" placeholder="Email" value="${state.email}" oninput="state.email=this.value" onkeydown="if(event.key==='Enter')handleAuth()"/>
+        <input class="inp" type="password" placeholder="Password" value="${state.password}" oninput="state.password=this.value" onkeydown="if(event.key==='Enter')handleAuth()"/>
+        ${state.authError?`<p class="err">${state.authError}</p>`:''}
+        <button class="btn-primary" onclick="handleAuth()">${state.authMode==='login'?'Log in':'Create account'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+function bindAuth(){}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+function renderDashboard() {
+  return `
+  <div class="dash">
+    <div class="dash-header">
+      <div><div class="dash-title">JobScout AI</div><div class="dash-user">${state.currentUser}</div></div>
+      <button class="btn-ghost" onclick="logout()">Log out</button>
+    </div>
+    ${state.step==='upload' ? renderUpload() : ''}
+    ${state.step==='loading' ? renderLoader() : ''}
+    ${state.step==='questions' ? renderQuestions() : ''}
+    ${state.step==='editor' ? renderEditor() : ''}
+  </div>`;
+}
+
+function renderUpload() {
+  return `
+  <div class="upload-box">
+    <div class="upload-icon">📄</div>
+    <h2>Upload your resume</h2>
+    <p>PDF format · Claude will extract and build your site</p>
+    <button class="btn-primary" style="width:auto;padding:10px 28px" onclick="document.getElementById('fileInput').click()">Choose PDF</button>
+    <input type="file" id="fileInput" accept=".pdf" style="display:none" onchange="handleFileSelect(this.files[0])"/>
+  </div>
+  <div class="paste-box">
+    <h3>Or paste your resume text</h3>
+    <p>Copy all text from your CV and paste it here</p>
+    <textarea class="inp" id="pasteArea" rows="7" placeholder="Paste your resume text here...">${state.resumeText||''}</textarea>
+    <br/>
+    <button class="btn-blue" onclick="pasteAndBuild()">Build my site →</button>
+  </div>`;
+}
+
+function pasteAndBuild() {
+  const text = document.getElementById('pasteArea')?.value?.trim()||'';
+  if (text.length < 100) { alert('Please paste at least a few lines of your resume.'); return; }
+  setState({ resumeText: text });
+  analyseResume(text);
+}
+
+function renderLoader() {
+  return `
+  <div class="loader">
+    <div class="loader-ring spin"></div>
+    <p>${state.loadingMsg}</p>
+  </div>`;
+}
+
+function renderQuestions() {
+  return `
+  <div class="q-card">
+    <h2>A few quick questions</h2>
+    <p class="sub">Helps Claude write a stronger profile for you.</p>
+    ${state.questions.map(q=>`
+      <div class="q-item">
+        <label>${q.question}</label>
+        <textarea class="inp" rows="2" placeholder="Your answer..." oninput="state.answers['${q.id}']=this.value">${state.answers[q.id]||''}</textarea>
+      </div>`).join('')}
+    <button class="btn-primary" style="width:auto;padding:10px 24px;margin-top:8px" onclick="generateSite(state.resumeText,state.answers)">Build my site</button>
+  </div>`;
+}
+
+function renderEditor() {
+  const th = t(), fn = f(), p = state.profile, score = completionScore();
+  const scoreColor = score>=80?'#4ade80':'#fb923c';
+  return `
+  <div class="editor-grid">
+    <div class="sidebar">
+      <!-- Completion -->
+      <div class="sb-card">
+        <div class="sb-label">Completion</div>
+        <div class="score-num" style="color:${scoreColor}">${score}%</div>
+        <div class="score-bar"><div class="score-fill" style="width:${score}%;background:${scoreColor}"></div></div>
+        ${!p.photo?'<div class="score-hint">Add a photo to reach 100%</div>':''}
+      </div>
+      <!-- Sections -->
+      <div class="sb-card">
+        <div class="sb-label">Sections</div>
+        ${SECTIONS.map(k=>`
+          <div class="toggle-row">
+            <span>${SECTION_LABELS[k]}</span>
+            <div class="toggle" style="background:${state.sections[k]?'#14532d':'#1e293b'}" onclick="toggleSection('${k}')">
+              <div class="toggle-dot" style="left:${state.sections[k]?'15px':'2px'}"></div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <!-- Theme -->
+      <div class="sb-card">
+        <div class="sb-label">Theme</div>
+        <div class="theme-dots">
+          ${THEMES.map(th=>`<div class="theme-dot ${state.theme===th.id?'active':''}" style="background:${th.bg==='#fafafa'?'#e4e4e7':th.bg}" onclick="setTheme('${th.id}')" title="${th.label}"></div>`).join('')}
+        </div>
+        <div class="sb-label">Font</div>
+        ${FONTS.map(fn=>`<div class="font-opt" style="font-family:${fn.stack};background:${state.font===fn.id?'#0ea5e920':'transparent'};color:${state.font===fn.id?'#38bdf8':'#94a3b8'}" onclick="setFont('${fn.id}')">${fn.label}</div>`).join('')}
+      </div>
+      <!-- Actions -->
+      <div class="sb-actions">
+        <button class="btn-preview" onclick="setState({screen:'preview'})">Preview</button>
+        ${!state.published
+          ?`<button class="btn-publish" onclick="handlePublish()">Publish</button>`
+          :`<button class="btn-unpublish" onclick="unpublish()">Unpublish</button>`}
+        ${state.published?`<button class="btn-copylink" style="background:${state.copied?'#14532d30':'#0ea5e920'};color:${state.copied?'#4ade80':'#38bdf8'}" onclick="copyLink()">${state.copied?'✓ Copied!':'Copy link'}</button>`:''}
+        <button class="btn-newresume" onclick="newResume()">New resume</button>
+      </div>
+    </div>
+
+    <!-- Site preview -->
+    <div class="site-panel" style="background:${th.bg};font-family:${fn.stack}">
+      <div class="site-bar" style="background:${th.card};border-bottom:1px solid ${th.border}">
+        <span class="slug" style="color:${th.muted}">jobscout.ai/${p.slug}</span>
+        <span class="status-pill" style="background:${state.published?'rgba(74,222,128,0.15)':'rgba(148,163,184,0.15)'};color:${state.published?'#4ade80':th.muted}">${state.published?'Published':'Draft'}</span>
+      </div>
+      <div class="site-content" style="color:${th.text}">
+        ${state.sections.hero?renderHeroSection(p,th):''}
+        ${state.sections.story&&p.story?renderStorySection(p,th):''}
+        ${state.sections.timeline&&p.timeline?.length?renderTimelineSection(p,th):''}
+        ${state.sections.skills&&p.skills?.length?renderSkillsSection(p,th):''}
+        ${state.sections.projects&&p.projects?.length?renderProjectsSection(p,th):''}
+        ${state.sections.contact?renderContactSection(p,th):''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderHeroSection(p,th) {
+  return `
+  <div class="hero-section" style="border-bottom:1px solid ${th.border}">
+    <div class="avatar" style="background:${th.accent};color:${th.bg};border:3px solid ${th.accent}" onclick="document.getElementById('photoInput').click()">
+      ${p.photo?`<img src="${p.photo}" alt=""/>`:`<span>${(p.name||'?')[0]}</span>`}
+      <div class="avatar-plus" style="background:${th.accent};color:${th.bg}">+</div>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhoto(this.files[0])"/>
+    <div class="hero-name" style="color:${th.text}">${editableEl('span',p.name,v=>updateField('name',v))}</div>
+    <div class="hero-title" style="color:${th.accent}">${editableEl('span',p.title,v=>updateField('title',v))}</div>
+    <div class="hero-tagline" style="color:${th.muted}">${editableEl('span',p.tagline,v=>updateField('tagline',v))}</div>
+  </div>`;
+}
+
+function renderStorySection(p,th) {
+  return `
+  <div class="section">
+    <div class="sec-label" style="color:${th.accent}">Background</div>
+    <p style="font-size:14px;line-height:1.8;color:${th.text}">${editableEl('span',p.story,v=>updateField('story',v))}</p>
+  </div>`;
+}
+
+function renderTimelineSection(p,th) {
+  return `
+  <div class="section">
+    <div class="sec-label" style="color:${th.accent}">Career Timeline</div>
+    ${p.timeline.map((item,i)=>`
+      <div class="timeline-item">
+        <div class="tl-col">
+          <div class="tl-dot" style="background:${th.accent}"></div>
+          ${i<p.timeline.length-1?`<div class="tl-line" style="background:${th.border}"></div>`:''}
+        </div>
+        <div>
+          <div style="font-weight:600;font-size:14px">${editableEl('span',item.role,v=>updateTimelineField(i,'role',v))}</div>
+          <div style="font-size:12px;color:${th.accent};margin-top:2px">${editableEl('span',item.company,v=>updateTimelineField(i,'company',v))} · <span style="color:${th.muted}">${editableEl('span',item.period,v=>updateTimelineField(i,'period',v))}</span></div>
+          <div style="font-size:12px;color:${th.muted};margin-top:4px">${editableEl('span',item.description,v=>updateTimelineField(i,'description',v))}</div>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+function renderSkillsSection(p,th) {
+  return `
+  <div class="section">
+    <div class="sec-label" style="color:${th.accent}">Skills</div>
+    <div>${p.skills.map((sk,i)=>`<span class="skill-tag" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">${editableEl('span',sk,v=>updateSkill(i,v))}</span>`).join('')}</div>
+  </div>`;
+}
+
+function renderProjectsSection(p,th) {
+  return `
+  <div class="section">
+    <div class="sec-label" style="color:${th.accent}">Selected Projects</div>
+    <div class="project-grid">
+      ${p.projects.map((proj,i)=>`
+        <div class="project-card" style="background:${th.card};border:1px solid ${th.border}">
+          <div style="font-weight:600;font-size:13px">${editableEl('span',proj.name,v=>updateProjectField(i,'name',v))}</div>
+          <div style="font-size:12px;color:${th.muted};margin-top:6px;line-height:1.6">${editableEl('span',proj.problem,v=>updateProjectField(i,'problem',v))}</div>
+          <div style="font-size:11px;color:${th.accent};margin-top:7px">✓ ${editableEl('span',proj.outcome,v=>updateProjectField(i,'outcome',v))}</div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderContactSection(p,th) {
+  const chips = [
+    p.email?`<span class="contact-chip" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">✉ ${editableEl('span',p.email,v=>updateField('email',v))}</span>`:'',
+    p.phone?`<span class="contact-chip" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">☎ ${editableEl('span',p.phone,v=>updateField('phone',v))}</span>`:'',
+    p.linkedin?`<span class="contact-chip" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">in ${editableEl('span',p.linkedin,v=>updateField('linkedin',v))}</span>`:'',
+  ].filter(Boolean);
+  return `
+  <div class="section">
+    <div class="sec-label" style="color:${th.accent}">Contact</div>
+    <div class="contact-row">${chips.join('')}</div>
+    <div class="edit-hint" style="color:${th.muted}">Click any underlined field to edit</div>
+  </div>`;
+}
+
+// ── Editor field updates ───────────────────────────────────────────────────
+function updateField(key, value) {
+  const profile = { ...state.profile, [key]: value };
+  setState({ profile });
+  saveProfile();
+}
+function updateTimelineField(i, key, value) {
+  const timeline = state.profile.timeline.map((item,idx)=>idx===i?{...item,[key]:value}:item);
+  setState({ profile:{ ...state.profile, timeline } });
+  saveProfile();
+}
+function updateSkill(i, value) {
+  const skills = state.profile.skills.map((s,idx)=>idx===i?value:s);
+  setState({ profile:{ ...state.profile, skills } });
+  saveProfile();
+}
+function updateProjectField(i, key, value) {
+  const projects = state.profile.projects.map((p,idx)=>idx===i?{...p,[key]:value}:p);
+  setState({ profile:{ ...state.profile, projects } });
+  saveProfile();
+}
+function handlePhoto(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => { updateField('photo', ev.target.result); };
+  r.readAsDataURL(file);
+}
+
+// ── Sidebar actions ────────────────────────────────────────────────────────
+function toggleSection(key) {
+  const sections = { ...state.sections, [key]: !state.sections[key] };
+  setState({ sections });
+  saveProfile({ sections });
+}
+function setTheme(id) { setState({ theme:id }); saveProfile({ theme:id }); }
+function setFont(id) { setState({ font:id }); saveProfile({ font:id }); }
+async function unpublish() {
+  const profile = { ...state.profile, published:false };
+  await storageSet(`jobscout:profile:${state.currentUser}`, profile);
+  setState({ profile, published:false });
+}
+function copyLink() {
+  const full = window.location.href.split('#')[0] + state.publishedLink;
+  navigator.clipboard.writeText(full).then(()=>{ setState({copied:true}); setTimeout(()=>setState({copied:false}),2000); });
+}
+function newResume() { setState({ step:'upload', profile:null, published:false, resumeText:'' }); }
+function logout() { setState({ screen:'auth', currentUser:null, profile:null, step:'upload', email:'', password:'' }); }
+function bindDashboard(){}
+
+// ── Preview screen ─────────────────────────────────────────────────────────
+function renderPreview() {
+  const p = state.profile;
+  const th = t(), fn = f();
+  return `
+  <div style="background:${th.bg};min-height:100vh;font-family:${fn.stack}">
+    <div class="pub-bar" style="background:${th.card};border-bottom:1px solid ${th.border}">
+      <span style="font-size:13px;color:${th.muted}">Preview mode</span>
+      <button onclick="setState({screen:'dashboard'})" style="font-size:12px;background:transparent;border:1px solid ${th.border};color:${th.muted};padding:4px 12px;border-radius:6px;cursor:pointer">← Back to editor</button>
+    </div>
+    ${renderPublicContent(p, th, fn, state.sections)}
+  </div>`;
+}
+function bindPreview(){}
+
+// ── Public view ────────────────────────────────────────────────────────────
+function renderPublic() {
+  const p = state.profile;
+  if (!p) return `<div style="padding:60px;text-align:center;color:#94a3b8">Profile not found.</div>`;
+  const th = THEMES.find(x=>x.id===p.theme)||THEMES[0];
+  const fn = FONTS.find(x=>x.id===p.font)||FONTS[0];
+  return `<div style="background:${th.bg};min-height:100vh;font-family:${fn.stack}">
+    <div class="pub-bar" style="background:${th.card};border-bottom:1px solid ${th.border}">
+      <span style="font-size:13px;color:${th.muted}">jobscout.pages.dev/#/view/${p.slug}</span>
+    </div>
+    ${renderPublicContent(p, th, fn, p.sections)}
+  </div>`;
+}
+function bindPublic(){}
+
+function renderPublicContent(p, th, fn, sections) {
+  return `
+  <div class="pub-content" style="color:${th.text}">
+    ${sections?.hero!==false?`
+    <div class="pub-hero" style="border-bottom:1px solid ${th.border}">
+      ${p.photo
+        ?`<div class="pub-avatar" style="border:3px solid ${th.accent}"><img src="${p.photo}" alt=""/></div>`
+        :`<div class="pub-avatar" style="background:${th.accent};color:${th.bg}">${(p.name||'?')[0]}</div>`}
+      <h1 class="pub-name">${p.name||''}</h1>
+      <p class="pub-title" style="color:${th.accent}">${p.title||''}</p>
+      <p class="pub-tagline" style="color:${th.muted}">${p.tagline||''}</p>
+    </div>`:''}
+    ${sections?.story!==false&&p.story?`
+    <div class="pub-section">
+      <div class="pub-sec-label" style="color:${th.accent}">Background</div>
+      <p style="font-size:17px;line-height:1.8">${p.story}</p>
+    </div>`:''}
+    ${sections?.timeline!==false&&p.timeline?.length?`
+    <div class="pub-section">
+      <div class="pub-sec-label" style="color:${th.accent}">Career Timeline</div>
+      ${p.timeline.map((item,i)=>`
+        <div class="pub-tl-item">
+          <div class="tl-col">
+            <div style="width:12px;height:12px;border-radius:50%;background:${th.accent};flex-shrink:0"></div>
+            ${i<p.timeline.length-1?`<div style="width:2px;flex:1;background:${th.border};margin:4px auto 0"></div>`:''}
+          </div>
+          <div style="padding-bottom:8px">
+            <div style="font-weight:600;font-size:16px">${item.role}</div>
+            <div style="color:${th.accent};font-size:14px">${item.company} · <span style="color:${th.muted}">${item.period}</span></div>
+            <div style="color:${th.muted};font-size:14px;margin-top:4px">${item.description}</div>
+          </div>
+        </div>`).join('')}
+    </div>`:''}
+    ${sections?.skills!==false&&p.skills?.length?`
+    <div class="pub-section">
+      <div class="pub-sec-label" style="color:${th.accent}">Skills</div>
+      <div>${p.skills.map(sk=>`<span class="pub-skill" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">${sk}</span>`).join('')}</div>
+    </div>`:''}
+    ${sections?.projects!==false&&p.projects?.length?`
+    <div class="pub-section">
+      <div class="pub-sec-label" style="color:${th.accent}">Selected Projects</div>
+      <div class="pub-project-grid">
+        ${p.projects.map(proj=>`
+          <div class="pub-project-card" style="background:${th.card};border:1px solid ${th.border}">
+            <div style="font-weight:600;font-size:16px;margin-bottom:8px">${proj.name}</div>
+            <div style="color:${th.muted};font-size:14px;line-height:1.6;margin-bottom:10px">${proj.problem}</div>
+            <div style="color:${th.accent};font-size:13px">✓ ${proj.outcome}</div>
+          </div>`).join('')}
+      </div>
+    </div>`:''}
+    ${sections?.contact!==false?`
+    <div class="pub-section">
+      <div class="pub-sec-label" style="color:${th.accent}">Get in Touch</div>
+      <div class="pub-contact-row">
+        ${p.email?`<a href="mailto:${p.email}" class="pub-contact-chip" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">✉ ${p.email}</a>`:''}
+        ${p.phone?`<span class="pub-contact-chip" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">☎ ${p.phone}</span>`:''}
+        ${p.linkedin?`<a href="${p.linkedin}" target="_blank" class="pub-contact-chip" style="background:${th.card};border:1px solid ${th.border};color:${th.text}">in ${p.linkedin}</a>`:''}
+      </div>
+      ${p.publishedAt?`<p class="pub-updated" style="color:${th.muted}">Last updated ${new Date(p.publishedAt).toLocaleDateString()}</p>`:''}
+    </div>`:''}
+  </div>`;
+}
+
+// ── Deep link for public profiles ─────────────────────────────────────────
+async function checkPublicRoute() {
+  const hash = window.location.hash;
+  if (!hash.startsWith('#/view/')) return false;
+  const slug = hash.replace('#/view/','');
+  try {
+    const keys = await window.storage.list('jobscout:profile:');
+    for (const key of (keys?.keys||[])) {
+      const r = await window.storage.get(key);
+      if (r) {
+        const d = JSON.parse(r.value);
+        if (d.published && d.slug===slug) { setState({ screen:'public', profile:d }); return true; }
+      }
+    }
+  } catch {}
+  setState({ screen:'public', profile:null });
+  return true;
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+(async()=>{
+  const isPublic = await checkPublicRoute();
+  if (!isPublic) render();
+})();
+</script>
+</body>
+</html>
